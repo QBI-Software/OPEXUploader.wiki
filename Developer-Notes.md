@@ -1,12 +1,60 @@
-Developer Notes for OPEXUploader
+# Developer Notes for OPEXUploader
 
-The application consists of individual python packages and modules which can be run individually from the commandline.
-First download the source code with `git clone https://github.com/QBI-Software/OPEXUploader.git` into a directory on your system.
-Create a virtual environment, activate it and load the required libraries from the requirements.txt file.
-You will most likely have to add the local project to the PYTHONPATH env - this can be added to your bash.rc
+## Environment
+
+Although Python is easily editable in a plain text editor, this application has a number of modules and thus it is strongly recommended to use an IDE such as Pycharm (https://www.jetbrains.com/pycharm/download/ - a free academic licence is available with your UQ email).  
+
++ This application is stuck using Python 2.7 until the pyxnat lib is updated so ensure this is also installed from https://www.python.org/downloads/ 
++ On MacOSX, a system Python2.7 is installed but don't use this so reinstall another one for development. 
++ Ensure Python is added to PYTHONPATH environment variables on installation.
+
+## Set up the project 
+
+### Using PyCharm
+
+1. Open a new project in PyCharm and select the option to download the source code, enter: `https://github.com/QBI-Software/OPEXUploader.git` and Create.
+2. In PyCharm, select File->Settings then locate 'Project: xxx' -> Project Interpreter.  If no Python has been set, select it from the dropdown, if necessary, click the '+' to add it from your system.  It is recommended to create a virtual environment - so select this option from the sidemenu, give it a name and create.  
+3. It will not have any libraries to begin with so wait until PyCharm indexing is done then click 'install requirements' on the notice that pops up.  Once the libraries are installed, you're good to go.
+
+
+### Using commandline in git bash
+
+As an alternative setup - this is more manual
+1. Get the source code with `git clone https://github.com/QBI-Software/OPEXUploader.git` into a project directory.
+2. Set up virtual environment with `virtualenv myenv --python=/<pathtopython>/python2.7` 
+3. Activate it with (see online documentation for virtualenv for all options)
+   3. [Windows] `cd myenv; Scripts\activate.bat` 
+   3. [MacOSX] `cd myenv; ./bin/activate`
+4. Load the required libraries from the requirements.txt file with `pip install -r requirements.txt`
+
+## Running the App
+The application consists of individual modules integrated with a main application which has a GUI (*uploader_app.py*).  
+
+### From PyCharm
+1. The full GUI application can be launched as follows: In the side menu, find the file called *uploader_app.py*, right-click or menu -> Run uploader_app.py.  
+1. This will now appear in a dropdown configuration on top right, to which you can add individual modules in the same way.
+1. To develop or debug a module, if the line `if "__name__" == "__main__"` is present at the bottom, the code can be run individually as described.  Argument inputs can be input as commandline arguments in the dropdown 'Edit Configurations' or edit the defaults in the parser.args section.
+
+### From commandline (system dependent but the following is for linux)
+You will most likely have to add the local project to the PYTHONPATH env - this can be added to your `bash.rc`
+An example of running just the uploader (no GUI) is given below:
 ```
 cd OPEXUploader
 export PYTHONPATH=${PYTHONPATH}:.
 python opexuploader/uploader.py --h
 ```
+
+## Adding New Fields to an existing module
+The OPEX Uploader app has data parsers for each experiment type.  These map data from the raw data Excel sheets to the fields in the XNAT database.
+1. See instructions for XNAT_Modules->opex_plugins for adding new fields to XNAT
+1. Find the required Data Parser (eg BloodParser), step through the code which represents the datasheet you are adding the new fields to and, if necessary, insert the new field names.  This may not be needed if the field names are read from the config database.
+1. In the database (resources/opexconfig.db), enter the new fields into 'opexfields' (then commit to database) 
++ Note: if you are using PyCharm Professional - use the database view for this, otherwise you will need to enter SQL commands such as those in config/dbquery.py
+1. For DEXA and COSMED, it is more complicated and the fields are read from excel sheets in the resources directory.  However, once these are modified correctly, there should be no changes required for the code.
+1. It is recommended to debug the Parser module directly to ensure the output is correct.  The `mapData()` shows how the data will be presented to XNAT for upload.
+1. The `uploader.py` is the main part of the application (without the GUI) and can be run for testing using `--checks` in the arguments (if not, it will upload to the database).  
+1. Use the **xnat-devel** database for testing a complete upload before going to production.
+
+
+
 
