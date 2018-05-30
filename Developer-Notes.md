@@ -64,10 +64,13 @@ Adding a new experiment module is a two step process.
 ### Excel or CSV spreadsheets
 1. An abstract DataParser is available for reading data from spreadsheets. The experiment data parser is derived from this so it is not necessary to provide this functionality in the new parser.
 1. Each Parser must implement 3 functions (a good example of a minimal parser is AcerParser):
-   1. init
-   1. getSampleid
-   1. mapData
+```
+   init
+   getSampleid
+   mapData
+```
 1. Enter the experiment info to the `expts` table in the `opexconfig.db`.  The table fields here are also used for the report module so:
+```
    + expt    : type of experiment (primary key)
    + xsitype : XNAT schema name
    + prefix  : Code to use as prefix with experiment IDs
@@ -76,6 +79,7 @@ Adding a new experiment module is a two step process.
    + hasdates: used for the Visit module (if the visit date is not provided with the data, it can be added later from visits spreadsheet)
    + intervals: used for report (missing experiments)
    + total   : used  for report (missing experiments)
+```
 
 1. Mapping field names from the spreadsheet data largely depends on how it is organized.  
    1. The fieldnames are added to the `opexfields` table in the `opexconfig.db` using the corresponding `expt` field of the `expts` table.
