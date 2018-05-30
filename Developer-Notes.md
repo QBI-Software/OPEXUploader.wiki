@@ -56,5 +56,15 @@ The OPEX Uploader app has data parsers for each experiment type.  These map data
 1. Use the **xnat-devel** database for testing a complete upload before going to production.
 
 
+## Add a new module
+Adding a new experiment module is a two step process. 
+1. The XNAT database needs to create a table with the required fields [See instructions for XNAT_Modules->opex_plugins].
+1. The OPEX Uploader application needs to extract the raw data and compose it appropriately for upload to XNAT.
 
+### Excel or CSV spreadsheets
+1. An abstract DataParser is available for reading data from spreadsheets. The experiment data parser is derived from this so it is not necessary to provide this functionality in the new parser.
+1. Each Parser must implement 3 functions (a good example of a minimal parser is AcerParser):
+   1. init
+   1. getSampleid
+   1. mapData
 
