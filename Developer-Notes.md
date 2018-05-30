@@ -134,3 +134,4 @@ The final step is to create a DMG from the opexuploader.app.  There are several 
 1. copy in the `opexuploader.app` (rename it first by right-click Info and type the new name "QBI OPEX Uploader App")
 1. then upload the dmg to github (Releases).
 
+*Quick reminder: Don't check the build and dist directory (or .eggs) into Github!!*
