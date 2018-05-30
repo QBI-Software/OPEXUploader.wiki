@@ -67,4 +67,66 @@ Adding a new experiment module is a two step process.
    1. init
    1. getSampleid
    1. mapData
+1. Enter the experiment info to the `expts` table in the `opexconfig.db`.  The table fields here are also used for the report module so:
+   + expt    : type of experiment (primary key)
+   + xsitype : XNAT schema name
+   + prefix  : Code to use as prefix with experiment IDs
+   + name    : name of experiment (shown in dropdown list)
+   + option  : argument for uploader.py (from dropdown list)
+   + hasdates: used for the Visit module (if the visit date is not provided with the data, it can be added later from visits spreadsheet)
+   + intervals: used for report (missing experiments)
+   + total   : used  for report (missing experiments)
+
+1. Mapping field names from the spreadsheet data largely depends on how it is organized.  
+   1. The fieldnames are added to the `opexfields` table in the `opexconfig.db` using the corresponding `expt` field of the `expts` table.
+   1. The simplest scenario is to have header field names in the spreadsheet correspond to the XNAT database fields exactly (eg Cantab, MRIdata).
+   1. More complex mapping will require other coding measures or lookup sheets (eg dexa_fields)
+1. Sample ID is the experiment ID in XNAT.  This is usually derived from *prefix_participantID_interval* .
+1. Tests can be created in the tests directory and added to existing tests as appropriate.
+
+## Compiling to distributable
+
+A distributable release allows users to install the application directly on either Windows or MacOSX.
+A setup.py script has been written to include all the required libraries.  If you use complex Python libraries, you may need to specify them here.
+1. Update the version number in `uploader.py`
+
+### Windows x64
+
+1. Open the `setup.py` (also copied as `setup_win.py`)
+1. Requirements specific for windows are provided in *requirements_win.txt* (run with `pip install -r requirements_win.txt`)
+
+#### Build
+
+In PyCharm Pro, from **Tools->Run setup.py->Task** , select *build* (and OK)
+1. Any errors will show and need to be dealt with, if not it will say 'Done!'
+1. Test the binary by opening the `build/exe_xxx/uploader.exe` (in File Manager)
+1. On repeat runs, delete the *build* directory first.
+
+#### Distributable
+
+In PyCharm Pro, from **Tools->Run setup.py->Task** , select *bdist_msi* (and OK)
+1. Test the installation by opening the `dist` directory (in File Manager) - it should install to your computer, then try running from the shortcut.
+1. In some cases, the working directory is not added to the shortcut (it is configured to) and when the app is run, it gives some error message about not finding stuff.  Open the desktop shortcut Properties and in the `Start in` field, add the location of the installation (eg  "D:\Programs\QBI OPEX XNAT Uploader\")
+1. Upload the msi file to Releases on Github
+1. On repeat runs, delete the *dist* directory first.
+
+### MacOSX
+Unfortunately, incompatibilities with virtualenv and Frameworks on Macs mean that virtual environments cannot be used.  Also some library versions must be rolled back.  You may have to use MacPorts to get Python and its libraries installed properly - time for Google searching if you have problems!
+1. Requirements specific for Mac are provided in *requirements_mac.txt* (run with `pip install -r requirements_mac.txt`)
+1. In Pycharm Pro, run a terminal session.  
+1. In the setup_mac.py script, you will see some instructions for running.  CutnPaste these:
+```
+# clear cache
+rm -rf build dist __pycache__ .eggs
+# build and distribute (use option -A for testing first although this can be misleading)
+/Library/Frameworks/Python.framework/Versions/2.7/bin/python2.7 setup_mac.py py2app --matplotlib-backends='-'
+# test the distributable
+./dist/opexuploader.app/Contents/MacOS/opexuploader
+```
+
+The final step is to create a DMG from the opexuploader.app.  There are several ways to do this but one is to use Disk Utility.
+1. Create an empty image with 500MB
+1. name it with the version number (eg OPEXUploader_v1.1.1)
+1. copy in the `opexuploader.app` (rename it first by right-click Info and type the new name "QBI OPEX Uploader App")
+1. then upload the dmg to github (Releases).
 
