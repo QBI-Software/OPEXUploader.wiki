@@ -44,32 +44,15 @@ export PYTHONPATH=${PYTHONPATH}:.
 python opexuploader/uploader.py --h
 ```
 
-## Adding New Fields to an existing module
+## Adding New Fields
 The OPEX Uploader app has data parsers for each experiment type.  These map data from the raw data Excel sheets to the fields in the XNAT database.
+
+See Fields_README for a comprehensive step by step implementation of adding or updating fields in OPEX Uploader.
+https://github.com/QBI-Software/OPEXUploader/blob/master/resources/fields/Fields_README.md
+
 1. See instructions for XNAT_Modules->opex_plugins for adding new fields to XNAT
-1. Find the required Data Parser (eg BloodParser), step through the code which represents the datasheet you are adding the new fields to and, if necessary, insert the new field names.  This may not be needed if the field names are read from the config database.
-1. In the database (resources/opexconfig.db), enter the new fields into 'opexfields' (then commit to database) 
-+ Note: if you are using PyCharm Professional - use the database view for this, otherwise you will need to enter SQL commands such as those in config/dbquery.py
-1. For DEXA and COSMED, it is more complicated and the fields are read from excel sheets in the resources directory.  However, once these are modified correctly, there should be no changes required for the code.
-1. It is recommended to debug the Parser module directly to ensure the output is correct.  The `mapData()` shows how the data will be presented to XNAT for upload.
-1. The `uploader.py` is the main part of the application (without the GUI) and can be run for testing using `--checks` in the arguments (if not, it will upload to the database).  
-1. Use the **xnat-devel** database for testing a complete upload before going to production.
 
-
-## Add a new module
-Adding a new experiment module is a two step process. 
-1. The XNAT database needs to create a table with the required fields [See instructions for XNAT_Modules->opex_plugins].
-1. The OPEX Uploader application needs to extract the raw data and compose it appropriately for upload to XNAT.
-
-### Excel or CSV spreadsheets
-1. An abstract DataParser is available for reading data from spreadsheets. The experiment data parser is derived from this so it is not necessary to provide this functionality in the new parser.
-1. Each Parser must implement 3 functions (a good example of a minimal parser is AcerParser):
-```
-   init
-   getSampleid
-   mapData
-```
-1. Enter the experiment info to the `expts` table in the `opexconfig.db`.  The table fields here are also used for the report module so:
+1. The `expts` table in the `opexconfig.db` contains which data types are in XNAT.  The table fields here are also used for the report module so:
 ```
    + expt    : type of experiment (primary key)
    + xsitype : XNAT schema name
@@ -81,12 +64,61 @@ Adding a new experiment module is a two step process.
    + total   : used  for report (missing experiments)
 ```
 
-1. Mapping field names from the spreadsheet data largely depends on how it is organized.  
-   1. The fieldnames are added to the `opexfields` table in the `opexconfig.db` using the corresponding `expt` field of the `expts` table.
-   1. The simplest scenario is to have header field names in the spreadsheet correspond to the XNAT database fields exactly (eg Cantab, MRIdata).
-   1. More complex mapping will require other coding measures or lookup sheets (eg dexa_fields)
+## Add a new module
+Adding a new experiment module is a two step process. 
+1. The XNAT database needs to create a table with the required fields [See instructions for XNAT_Modules->opex_plugins].
+1. The OPEX Uploader application needs to extract the raw data and compose it appropriately for upload to XNAT.
+
+## Data Parsers in OPEX Uploader
+For each Data Type, create or, if possible reuse, a Data parser from the `dataparser` library.  It should inherit the **abstract Data Parser** so it is not necessary to provide the following functionality in the new parser:
+
+1. Load data from CSV OR
+1. Load data from Excel, specifying rows to skip, header row, sheet/tab number to use (passed in by args)
+1. Class Properties: Loads data from the `opexconfig.db` for this Data type
+    - info: xsd name (eg opex:acer) and prefix (eg 'ac')
+    - fields: XNAT field names
+1. Class Methods:
+    - sortSubjects: extracts Subject IDs from data, checks if present in XNAT or needs to be mapped by incorrect IDs then groups all data rows per subject
+    - formatDobNumber and formatCondensedDate: formats Excel dates
+
+Each Parser must implement 3 functions (a good example of a minimal parser is AcerParser):
+```
+   init
+   getSampleid
+   mapData
+```
+
 1. Sample ID is the experiment ID in XNAT.  This is usually derived from *prefix_participantID_interval* .
-1. Tests can be created in the tests directory and added to existing tests as appropriate.
+1. Test and debug the Parser module directly to ensure the output is correct.  The `mapData()` shows how the data will be presented to XNAT for upload.
+1. Tests should be created in the tests directory for each Data Parser.
+
+## Script structure
+
+1. `<Data>Parser.py`: parses one data file at a time and maps the data into the corresponding XNAT fields for upload
+1. `uploader.py` is the main backend application (without the GUI) which can be run from the commandline
+    - the method sequence:
+        1. `__main__`:  parsers commandline args, connects to XNAT (or skip if DEBUG=1), runs core function (runDataUpload)
+        2. `runDataUpload`: detects datatype, reads files in directory, creates DataParser for the datatype and runs uploadData for each file
+        3. `uploadData`:  for each subject, creates a unique sample id, formats each row of data into XNAT fields as mandata (mandatory XNAT data) and motdata (XNAT fields) , runs upload to XNAT (`loadSampledata`) if not in test mode (`--checks`)
+        4. `loadSampledata` : creates a pyxnat Experiment object, checks SampleID does not exist (unless overwrite option is set), sets creation date and checks other date formats, then creates an Experiment in XNAT 
+
+An example of the commandline usage is (ie --checks prevents actual uploading to XNAT):
+```
+python uploader.py --expt fmri --exptdata "..\data\fmri" --checks
+```
+
+## GUI code
+2. `uploader_app.py`: GUI version with wxPython
+    - templates are in `gui` folder
+    - use wxFormBuilder to modify templates
+1. Commands (Buttons, Menus)
+    - **RUN** calls `uploader.py` with appropriate args 
+    - **HELP** for displaying README.md
+    -  **MRI Scans organizer** - preparation step for MRI scans before uploading
+    -  **REPORT** - generates data report from XNAT showing missing data
+    -  **INCORRECT IDs** - storage of Incorrect Subject ID mappings for uploader
+    -  **DATABASE** - configure database credentials for connection to XNAT 
+    -  **DOWNLOAD CSVs** - pulls down table data from XNAT for all DataTypes to specified directory (option to include deltas between interval data)
 
 ## Compiling to distributable
 
